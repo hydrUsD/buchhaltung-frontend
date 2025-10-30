@@ -1,0 +1,22 @@
+# .github/workflows/notify-discord.yml
+name: Notify Discord on CI results
+on:
+  workflow_run:
+    workflows: ["CI", "Build & Test", "Deploy"]
+    types: [completed]
+    branches: [main]
+jobs:
+  notify:
+    if: ${{ github.event.workflow_run.conclusion != 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Post to Discord
+        env:
+          DISCORD_WEBHOOK: ${{ secrets.DISCORD_DEVFEED_WEBHOOK }}
+        run: |
+          STATUS="${{ github.event.workflow_run.conclusion }}"
+          URL="${{ github.event.workflow_run.html_url }}"
+          REPO="${{ github.repository }}"
+          curl -H "Content-Type: application/json" \
+               -d "{\"content\":\"⚠️ CI ${STATUS} — ${REPO} • <${URL}>\"}" \
+               "$DISCORD_WEBHOOK"
